@@ -1,0 +1,21 @@
+# 环境变量（含真实 API Key）
+.env
+
+# 虚拟环境
+.venv/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 生成的切块/向量缓存
+data/processed/
+
+# Linux / macOS
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Windows
+Thumbs.db

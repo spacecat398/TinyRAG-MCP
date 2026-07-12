@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tinyrag": {
+      "command": "uv",
+      "args": ["run", "python", "rag_app/mcp_server.py"]
+    }
+  }
+}

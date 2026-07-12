@@ -1,0 +1,10 @@
+[project]
+name = "tinyrag"
+version = "0.2.0"
+description = "面向个人用户和 AI Agent 的轻量级本地 RAG MCP 服务器"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "mcp>=1.0.0",
+    "python-dotenv>=1.2.2",
+]

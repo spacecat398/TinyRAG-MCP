@@ -53,16 +53,18 @@ Install TinyRAG as a local MCP server and expose the user's UTF-8 `.txt` documen
 git clone https://github.com/spacecat398/TinyRAG-MCP.git
 cd TinyRAG-MCP
 uv sync
+uv run python -m unittest discover -s tests -v
 uv run python scripts/eval.py
 ```
 
-Expected evaluation result: 3 passed, 0 failed.
+Expected test result: all unit tests pass. Expected evaluation result: 3 passed, 0 failed.
 
 If `uv` is unavailable:
 
 ```bash
 python -m venv .venv
 python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
 python scripts/eval.py
 ```
 
@@ -117,12 +119,13 @@ TinyRAG works without an API key:
 To enable semantic retrieval, create `.env` from `.env.example`:
 
 ```ini
+TINYRAG_ENABLE_REMOTE_EMBEDDINGS=true
 OPENAI_API_KEY=
 OPENAI_BASE_URL=https://api.openai.com/v1
 EMBEDDING_MODEL=text-embedding-3-small
 ```
 
-Never commit `.env`. When embeddings are enabled, document chunks and queries are sent to the configured API endpoint. Inform the user before enabling a remote endpoint for private data.
+Never commit `.env`. Remote embeddings stay disabled unless `TINYRAG_ENABLE_REMOTE_EMBEDDINGS=true` is set explicitly. When enabled, document chunks and queries are sent to the configured API endpoint. Inform the user before enabling a remote endpoint for private data.
 
 ### Direct Query
 
@@ -169,13 +172,14 @@ data/processed/         generated cache, ignored by Git
 scripts/eval.py         smoke evaluation
 scripts/query.py        command-line query tool
 .env.example            optional embedding configuration
+CHANGELOG.md            release notes and upgrade changes
 ```
 
 ### Completion Check
 
 Before reporting installation complete, verify all of the following:
 
-1. `uv run python scripts/eval.py` passes.
+1. `uv run python -m unittest discover -s tests -v` and `uv run python scripts/eval.py` pass.
 2. `data/raw/` contains the intended documents.
 3. The MCP configuration uses an absolute and existing `cwd`.
 4. The MCP host can see `query_knowledge_base`, `search_relevant_chunks`, and `list_documents`.

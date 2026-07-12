@@ -21,7 +21,7 @@ def load_documents(raw_dir: str = "data/raw") -> list[dict]:
         raise FileNotFoundError(f"目录不存在：{raw_dir}")
 
     for txt_file in raw_path.glob("*.txt"):
-        content = txt_file.read_text(encoding="utf-8-sig", errors="ignore")
+        content = txt_file.read_text(encoding="utf-8-sig")
         content = content.strip()
 
         if not content:

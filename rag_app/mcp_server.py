@@ -18,9 +18,10 @@ from rag_app.retriever import retrieve
 
 mcp = FastMCP("tinyrag", instructions="轻量级本地知识库。使用 query_knowledge_base 查询知识库中的内容。")
 
-# 启动时加载一次
-_docs = load_documents(str(RAW_DIR))
-_chunks = ensure_embeddings(get_chunks())
+
+def _current_chunks() -> list[dict]:
+    """获取当前磁盘文档对应的最新缓存。"""
+    return ensure_embeddings(get_chunks())
 
 
 @mcp.tool()
@@ -30,7 +31,11 @@ def query_knowledge_base(question: str) -> str:
     Args:
         question: 用户问题，如"小明的宠物叫什么？"
     """
-    retrieved = retrieve(query=question, chunks=_chunks, top_k=DEFAULT_TOP_K)
+    retrieved = retrieve(
+        query=question,
+        chunks=_current_chunks(),
+        top_k=DEFAULT_TOP_K,
+    )
     answer = generate_answer(query=question, retrieved_chunks=retrieved)
     return answer
 
@@ -38,9 +43,10 @@ def query_knowledge_base(question: str) -> str:
 @mcp.tool()
 def list_documents() -> str:
     """列出知识库中的所有文档。"""
-    if not _docs:
+    docs = load_documents(str(RAW_DIR))
+    if not docs:
         return "知识库中暂无文档。"
-    lines = [f"- {d['source']}（{len(d['text'])} 字）" for d in _docs]
+    lines = [f"- {d['source']}（{len(d['text'])} 字）" for d in docs]
     return "知识库文档：\n" + "\n".join(lines)
 
 
@@ -52,7 +58,11 @@ def search_relevant_chunks(question: str, top_k: int = 3) -> str:
         question: 搜索关键词
         top_k: 返回片段数量（默认 3）
     """
-    retrieved = retrieve(query=question, chunks=_chunks, top_k=top_k)
+    retrieved = retrieve(
+        query=question,
+        chunks=_current_chunks(),
+        top_k=top_k,
+    )
     if not retrieved:
         return "未找到相关片段。"
     lines = []

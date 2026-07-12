@@ -9,7 +9,9 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from rag_app.pipeline import answer_question
+from rag_app.generator import generate_answer
+from rag_app.retriever import retrieve_keyword
+from rag_app.splitter import split_documents
 
 
 # 内置测试用例
@@ -31,6 +33,21 @@ TEST_CASES = [
     },
 ]
 
+EVAL_DOCUMENTS = [
+    {
+        "source": "eval-rag.txt",
+        "text": (
+            "RAG（检索增强生成）是一种结合信息检索和文本生成的技术。"
+            "系统先检索相关知识片段，再根据这些内容生成答案。"
+        ),
+    },
+    {
+        "source": "eval-pet.txt",
+        "text": "小明有一只宠物狗，名字叫旺财。",
+    },
+]
+EVAL_CHUNKS = split_documents(EVAL_DOCUMENTS)
+
 
 def check_answer(answer: str, expected_keywords: list) -> tuple:
     """判断 answer 是否包含全部 expected_keywords。
@@ -42,15 +59,20 @@ def check_answer(answer: str, expected_keywords: list) -> tuple:
     return (len(missing) == 0, missing)
 
 
-def run_eval() -> None:
-    """跑一遍所有测试用例并打印结果。"""
+def _answer_eval_question(question: str) -> str:
+    retrieved = retrieve_keyword(question, EVAL_CHUNKS)
+    return generate_answer(question, retrieved)
+
+
+def run_eval() -> int:
+    """跑一遍隔离测试用例，返回失败数量。"""
     passed = 0
     failed = 0
 
     for case in TEST_CASES:
         question = case["question"]
 
-        answer, _ = answer_question(question)
+        answer = _answer_eval_question(question)
 
         if case.get("negative"):
             ok = "没有找到相关内容" in answer
@@ -81,7 +103,8 @@ def run_eval() -> None:
 
     total = passed + failed
     print(f"总计：{total}，通过：{passed}，失败：{failed}")
+    return failed
 
 
 if __name__ == "__main__":
-    run_eval()
+    raise SystemExit(1 if run_eval() else 0)

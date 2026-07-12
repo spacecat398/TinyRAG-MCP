@@ -1,7 +1,14 @@
 ﻿"""检索器：从 chunk 中找出与 query 最相关的内容。"""
 
+import logging
+import math
 import re
 from collections import Counter
+
+from rag_app.config import MAX_TOP_K
+
+
+logger = logging.getLogger(__name__)
 
 
 # 简单中文停用字：这些字太常见，不应该影响检索得分
@@ -111,7 +118,11 @@ def score_text(query: str, text: str) -> float:
     return score
 
 
-import math
+def _validate_top_k(top_k: int) -> None:
+    if isinstance(top_k, bool) or not isinstance(top_k, int):
+        raise ValueError("top_k 必须是整数")
+    if not 1 <= top_k <= MAX_TOP_K:
+        raise ValueError(f"top_k 必须在 1 到 {MAX_TOP_K} 之间")
 
 
 def retrieve_keyword(
@@ -121,6 +132,7 @@ def retrieve_keyword(
     min_score_ratio: float = 0.2,
 ) -> list[dict]:
     """关键词检索：从 chunks 中找出与 query 字面匹配的片段。"""
+    _validate_top_k(top_k)
     scored_chunks = []
 
     for chunk in chunks:
@@ -153,9 +165,24 @@ def retrieve_keyword(
 
 def _cosine_similarity(a: list[float], b: list[float]) -> float:
     """计算余弦相似度。"""
-    dot = sum(x * y for x, y in zip(a, b))
-    norm_a = math.sqrt(sum(x * x for x in a))
-    norm_b = math.sqrt(sum(y * y for y in b))
+    if not a or len(a) != len(b):
+        raise ValueError("embedding 向量维度不一致")
+    if any(
+        not isinstance(value, (int, float))
+        or isinstance(value, bool)
+        or not math.isfinite(value)
+        for value in [*a, *b]
+    ):
+        raise ValueError("embedding 向量包含无效数值")
+    scale_a = max(abs(value) for value in a)
+    scale_b = max(abs(value) for value in b)
+    if scale_a == 0 or scale_b == 0:
+        return 0.0
+    scaled_a = [value / scale_a for value in a]
+    scaled_b = [value / scale_b for value in b]
+    dot = sum(x * y for x, y in zip(scaled_a, scaled_b))
+    norm_a = math.sqrt(sum(x * x for x in scaled_a))
+    norm_b = math.sqrt(sum(y * y for y in scaled_b))
     if norm_a == 0 or norm_b == 0:
         return 0.0
     return dot / (norm_a * norm_b)
@@ -172,7 +199,8 @@ def retrieve_embedding(
     chunks 中每项必须包含 "embedding" 字段（预计算好的向量）。
     如果不含 embedding 字段，自动回退到关键词检索。
     """
-    if not chunks or "embedding" not in chunks[0]:
+    _validate_top_k(top_k)
+    if not chunks or not all("embedding" in chunk for chunk in chunks):
         return retrieve_keyword(query, chunks, top_k, min_score_ratio)
 
     from rag_app.embedder import embed_query
@@ -180,13 +208,17 @@ def retrieve_embedding(
     try:
         query_vector = embed_query(query)
     except Exception as e:
-        print(f"[retriever] embedding 检索不可用，回退关键词检索：{e}")
+        logger.warning("embedding 检索不可用，回退关键词检索：%s", e)
         return retrieve_keyword(query, chunks, top_k, min_score_ratio)
 
     scored_chunks = []
-    for chunk in chunks:
-        score = _cosine_similarity(query_vector, chunk["embedding"])
-        scored_chunks.append({**chunk, "score": round(score, 4)})
+    try:
+        for chunk in chunks:
+            score = _cosine_similarity(query_vector, chunk["embedding"])
+            scored_chunks.append({**chunk, "score": round(score, 4)})
+    except (TypeError, ValueError) as e:
+        logger.warning("缓存向量无效，回退关键词检索：%s", e)
+        return retrieve_keyword(query, chunks, top_k, min_score_ratio)
 
     scored_chunks.sort(key=lambda item: item["score"], reverse=True)
 
@@ -207,6 +239,7 @@ def retrieve(
     min_score_ratio: float = 0.2,
 ) -> list[dict]:
     """检索入口：优先使用语义检索，回退到关键词检索。"""
-    if chunks and "embedding" in chunks[0]:
+    _validate_top_k(top_k)
+    if chunks and all("embedding" in chunk for chunk in chunks):
         return retrieve_embedding(query, chunks, top_k, min_score_ratio)
     return retrieve_keyword(query, chunks, top_k, min_score_ratio)

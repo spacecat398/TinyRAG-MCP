@@ -17,8 +17,12 @@ PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 DEFAULT_CHUNK_SIZE = 500
 DEFAULT_CHUNK_OVERLAP = 80
 DEFAULT_TOP_K = 3
+MAX_TOP_K = 20
 
 # Embedding 配置（从环境变量读取）
+ENABLE_REMOTE_EMBEDDINGS = os.environ.get(
+    "TINYRAG_ENABLE_REMOTE_EMBEDDINGS", ""
+).lower() in {"1", "true", "yes", "on"}
 EMBEDDING_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 EMBEDDING_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "text-embedding-3-small")

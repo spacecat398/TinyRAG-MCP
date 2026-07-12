@@ -1,11 +1,16 @@
 """Embedding 客户端：调用 OpenAI 兼容的 embedding API 将文本转为向量。"""
 
-import os
+import math
 from json import JSONDecodeError
 
 import httpx
 
-from rag_app.config import EMBEDDING_API_KEY, EMBEDDING_BASE_URL, EMBEDDING_MODEL
+from rag_app.config import (
+    EMBEDDING_API_KEY,
+    EMBEDDING_BASE_URL,
+    EMBEDDING_MODEL,
+    ENABLE_REMOTE_EMBEDDINGS,
+)
 
 
 def embed(texts: list[str]) -> list[list[float]]:
@@ -20,11 +25,13 @@ def embed(texts: list[str]) -> list[list[float]]:
     Raises:
         ValueError: API key 未配置或 API 返回错误
     """
-    api_key = EMBEDDING_API_KEY or os.environ.get("OPENAI_API_KEY", "")
-    base_url = EMBEDDING_BASE_URL or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    model = EMBEDDING_MODEL or os.environ.get("EMBEDDING_MODEL", "text-embedding-3-small")
+    if not ENABLE_REMOTE_EMBEDDINGS:
+        raise ValueError(
+            "远程 embedding 未启用；如需启用，请设置 "
+            "TINYRAG_ENABLE_REMOTE_EMBEDDINGS=true"
+        )
 
-    if not api_key:
+    if not EMBEDDING_API_KEY:
         raise ValueError("OPENAI_API_KEY 未配置，请在 .env 中设置或通过环境变量传入")
 
     if not texts:
@@ -32,13 +39,13 @@ def embed(texts: list[str]) -> list[list[float]]:
 
     try:
         response = httpx.post(
-            f"{base_url.rstrip('/')}/embeddings",
+            f"{EMBEDDING_BASE_URL.rstrip('/')}/embeddings",
             headers={
-                "Authorization": f"Bearer {api_key}",
+                "Authorization": f"Bearer {EMBEDDING_API_KEY}",
                 "Content-Type": "application/json",
             },
             json={
-                "model": model,
+                "model": EMBEDDING_MODEL,
                 "input": texts,
             },
             timeout=30.0,
@@ -47,17 +54,45 @@ def embed(texts: list[str]) -> list[list[float]]:
         raise ValueError(f"Embedding API 调用失败：{e}") from e
 
     if response.status_code != 200:
-        raise ValueError(
-            f"Embedding API 返回错误 (HTTP {response.status_code}): {response.text}"
-        )
+        raise ValueError(f"Embedding API 返回错误 (HTTP {response.status_code})")
 
     try:
         data = response.json()
     except JSONDecodeError as e:
-        raise ValueError(f"Embedding API 返回非 JSON 内容：{response.text}") from e
-    # 按输入顺序排列
-    ordered = sorted(data["data"], key=lambda x: x["index"])
-    return [item["embedding"] for item in ordered]
+        raise ValueError("Embedding API 返回非 JSON 内容") from e
+
+    items = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(items, list) or len(items) != len(texts):
+        raise ValueError("Embedding API 返回的向量数量与输入数量不一致")
+
+    indices = [item.get("index") for item in items if isinstance(item, dict)]
+    if (
+        len(indices) != len(items)
+        or any(not isinstance(index, int) or isinstance(index, bool) for index in indices)
+        or set(indices) != set(range(len(texts)))
+    ):
+        raise ValueError("Embedding API 返回了无效或重复的向量索引")
+
+    ordered = sorted(items, key=lambda item: item["index"])
+    vectors = [item.get("embedding") for item in ordered]
+    dimensions = set()
+    for vector in vectors:
+        if (
+            not isinstance(vector, list)
+            or not vector
+            or any(
+                not isinstance(value, (int, float))
+                or isinstance(value, bool)
+                or not math.isfinite(value)
+                for value in vector
+            )
+        ):
+            raise ValueError("Embedding API 返回了无效向量")
+        dimensions.add(len(vector))
+    if len(dimensions) != 1:
+        raise ValueError("Embedding API 返回的向量维度不一致")
+
+    return [[float(value) for value in vector] for vector in vectors]
 
 
 def embed_query(query: str) -> list[float]:

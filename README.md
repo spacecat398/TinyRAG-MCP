@@ -1,5 +1,7 @@
 # TinyRAG
 
+[![CI](https://github.com/spacecat398/TinyRAG-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/spacecat398/TinyRAG-MCP/actions/workflows/ci.yml)
+
 Your agent already has an LLM. TinyRAG gives it a private knowledge base through MCP.
 
 No Docker. No vector database. No mandatory API key. Add your `.txt` documents to `data/raw/`; TinyRAG automatically chunks and indexes them, then exposes the relevant source text to your agent through MCP.

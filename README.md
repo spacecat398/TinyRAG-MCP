@@ -2,7 +2,11 @@
 
 Your agent already has an LLM. TinyRAG gives it a private knowledge base through MCP.
 
-No Docker. No vector database. No mandatory API key. Put your UTF-8 text files in a folder, connect the MCP server, and let your agent handle the rest.
+No Docker. No vector database. No mandatory API key. Add your `.txt` documents to `data/raw/`; TinyRAG automatically chunks and indexes them, then exposes the relevant source text to your agent through MCP.
+
+Zero RAG configuration: the defaults work out of the box, with optional semantic retrieval when you need it.
+
+You do not need to install or configure anything yourself. Give this repository to an agent with terminal access, and it can set up TinyRAG for you.
 
 Give this repository to your agent and tell it:
 
@@ -14,7 +18,11 @@ Repository: https://github.com/spacecat398/TinyRAG-MCP
 
 你的 Agent 已经拥有 LLM，TinyRAG 通过 MCP 为它提供一个私有知识库。
 
-无需 Docker，无需向量数据库，也不强制要求 API Key。把 UTF-8 文本文档放进文件夹，连接 MCP 服务器，剩下的交给你的 Agent。
+无需 Docker，无需向量数据库，也不强制要求 API Key。把 `.txt` 文档放入 `data/raw/`，TinyRAG 会自动切块并建立索引，再通过 MCP 把相关原文提供给你的 Agent。
+
+RAG 零配置：默认设置开箱即用，需要时再开启语义检索。
+
+你不需要亲自安装或配置任何东西。把这个仓库交给拥有终端权限的 Agent，它会替你完成 TinyRAG 的安装和接入。
 
 把这个仓库地址发给你的 Agent，并告诉它：
 

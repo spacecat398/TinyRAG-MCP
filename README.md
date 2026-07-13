@@ -1,6 +1,7 @@
 # TinyRAG
 
 [![CI](https://github.com/spacecat398/TinyRAG-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/spacecat398/TinyRAG-MCP/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Your agent already has an LLM. TinyRAG gives it a private knowledge base through MCP.
 
@@ -175,6 +176,7 @@ scripts/eval.py         smoke evaluation
 scripts/query.py        command-line query tool
 .env.example            optional embedding configuration
 CHANGELOG.md            release notes and upgrade changes
+LICENSE                 MIT license terms
 ```
 
 ### Completion Check

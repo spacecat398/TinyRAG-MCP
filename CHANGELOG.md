@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 - 2026-07-13
+
+### Added
+
+- Licensed TinyRAG under the MIT License.
+- Added license metadata and an MIT badge to the project documentation.
+
+No runtime behavior changed in this release.
+
 ## 0.3.0 - 2026-07-12
 
 TinyRAG 0.3.0 focuses on privacy, cache consistency, and MCP runtime reliability.

@@ -1,7 +1,8 @@
 [project]
 name = "tinyrag"
-version = "0.3.0"
+version = "0.3.1"
 description = "面向个人用户和 AI Agent 的轻量级本地 RAG MCP 服务器"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
